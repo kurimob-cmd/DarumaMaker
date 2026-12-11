@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Daruma Maker — Your Name on a Japanese Wish Doll</title>
+<meta name="description" content="Turn your name into kanji on a daruma wish doll. Pick a wish, paint one eye, and fill in the other when it comes true. Free, no sign-up.">
+<meta property="og:title" content="Daruma Maker — Your Name on a Japanese Wish Doll">
+<meta property="og:description" content="Your name in kanji on a daruma. One eye painted for your wish — the other when it comes true. Free, no sign-up.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://kurimob-cmd.github.io/DarumaMaker/">
+<meta name="twitter:card" content="summary">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Yuji+Syuku&family=Kaisei+Tokumin:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: "Kaisei Tokumin", serif; background: linear-gradient(180deg,#f7f2e4,#efe3cb); color: #33302a; min-height: 100dvh; }
+  .wrap { max-width: 560px; margin: 0 auto; padding: 20px 16px 30px; text-align: center; }
+  h1 { font-family: "Yuji Syuku", serif; font-size: 42px; font-weight: 400; }
+  h1 .en { display: block; font-size: 14px; letter-spacing: 4px; color: #8a7a5c; margin-top: 2px; }
+  .sub { color: #6b6250; font-size: 13.5px; margin: 8px 0 14px; line-height: 1.6; }
+  #cv { width: min(78vw,340px); height: auto; border-radius: 14px; box-shadow: 0 10px 30px rgba(60,45,20,.25); }
+  .nameRow { display: flex; gap: 8px; justify-content: center; margin: 16px 0 10px; }
+  #nameInput { font-family: inherit; font-size: 18px; padding: 10px 14px; border: 1.5px solid #c9bfa4; border-radius: 10px; width: 220px; text-align: center; background: #fffdf6; }
+  .wishes { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin: 8px 0 12px; }
+  .wishes button, .actions button { font-family: inherit; background: #fffdf6; color: #33302a; border: 1.5px solid #c9bfa4; border-radius: 999px; padding: 8px 15px; font-size: 14px; cursor: pointer; }
+  .wishes button.on { background: #b03a2e; border-color: #b03a2e; color: #fff; }
+  .colors { display: flex; gap: 10px; justify-content: center; margin: 2px 0 14px; }
+  .colors button { width: 38px; height: 38px; border-radius: 50%; border: 3px solid #fffdf6; box-shadow: 0 0 0 1.5px #c9bfa4; cursor: pointer; padding: 0; }
+  .colors button.on { box-shadow: 0 0 0 3px #b03a2e; }
+  .actions { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+  .actions button.primary { background: #b03a2e; border-color: #b03a2e; color: #fff; }
+  #fulfillBtn { font-size: 16px; padding: 11px 22px; font-weight: 700; }
+  #meaning { color: #6b6250; font-size: 13.5px; margin: 12px 0 2px; line-height: 1.7; }
+  footer { color: #8a7a5c; font-size: 12.5px; padding: 22px 10px 6px; line-height: 1.8; }
+  footer a { color: #b03a2e; }
+  #toast { position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%); background: #33302a; color: #f7f2e4; padding: 9px 18px; border-radius: 999px; font-size: 13.5px; opacity: 0; pointer-events: none; transition: opacity .25s; }
+  #toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>だるま<span class="en">DARUMA MAKER</span></h1>
+  <p class="sub">Your name, written in kanji, on a daruma wish doll.<br>One eye is painted for your wish — fill in the other when it comes true.</p>
+  <canvas id="cv" width="800" height="1000"></canvas>
+  <div id="meaning"></div>
+  <div class="nameRow"><input id="nameInput" value="Emma" maxlength="24" aria-label="Your name"></div>
+  <div class="wishes" id="wishes"></div>
+  <div class="colors" id="colors"></div>
+  <div class="actions">
+    <button id="fulfillBtn" class="primary">👁 FULFILLED!</button>
+  </div>
+  <div class="actions" style="margin-top:10px">
+    <button id="saveBtn">Save PNG</button>
+    <button id="wallBtn">Wallpaper 1080×1920</button>
+    <button id="copyBtn">Copy share link</button>
+    <button id="xBtn" class="primary">Share on X</button>
+  </div>
+  <footer>
+    Free, no sign-up, nothing leaves your browser. Your daruma lives in the link itself.<br>
+    Sister tools: <a href="https://kurimob-cmd.github.io/KamonMaker/">Kamon Maker</a> (name crest) ·
+    <a href="https://kurimob-cmd.github.io/WagaraMaker/">Wagara Maker</a> (patterns) ·
+    <a href="https://kurimob-cmd.github.io/WairoMaker/">Wairo Maker</a> (colors) ·
+    <a href="https://kurimob-cmd.github.io/WaonMixer/">Waon Mixer</a> (sounds) ·
+    <a href="https://kurimob-cmd.github.io/OmamoriMaker/">Omamori Maker</a> (charm) ·
+    <a href="https://kurimob-cmd.github.io/EkinameMaker/">Ekiname Maker</a> (station sign)
+  </footer>
+</div>
+<div id="toast"></div>
+<script>
+"use strict";
+const ATEJI={
+ a:["愛","love"],i:["意","will"],u:["羽","feather"],e:["恵","grace"],o:["緒","thread"],
+ ka:["香","fragrance"],ki:["樹","tree"],ku:["空","sky"],ke:["景","scenery"],ko:["心","heart"],
+ sa:["咲","bloom"],shi:["詩","poem"],su:["澄","clear"],se:["星","star"],so:["空","sky"],
+ ta:["太","great"],chi:["千","thousand"],tsu:["月","moon"],te:["照","shine"],to:["翔","soar"],
+ na:["奈","apple tree"],ni:["仁","kindness"],nu:["布","cloth"],ne:["音","sound"],no:["野","field"],
+ ha:["葉","leaf"],hi:["陽","sun"],fu:["風","wind"],he:["平","peace"],ho:["帆","sail"],
+ ma:["真","truth"],mi:["美","beauty"],mu:["夢","dream"],me:["芽","sprout"],mo:["萌","bud"],
+ ya:["弥","ever more"],yu:["悠","calm"],yo:["陽","sun"],
+ ra:["羅","silk"],ri:["理","reason"],ru:["流","flow"],re:["玲","bell"],ro:["露","dew"],
+ wa:["和","harmony"],wo:["緒","thread"],n:["恩","gratitude"],
+ ga:["雅","elegance"],gi:["義","justice"],gu:["具","tool"],ge:["芸","art"],go:["悟","enlighten"],
+ za:["座","seat"],ji:["慈","mercy"],zu:["図","chart"],ze:["是","truth"],zo:["蔵","treasure"],
+ da:["大","great"],de:["出","rise"],do:["道","way"],
+ ba:["場","place"],bi:["美","beauty"],bu:["武","valor"],be:["辺","shore"],bo:["望","hope"],
+ pa:["波","wave"],pi:["比","compare"],pu:["風","wind"],pe:["平","peace"],po:["歩","step"],
+ kya:["京","capital"],kyu:["久","eternal"],kyo:["響","resonance"],
+ sha:["紗","gauze"],shu:["朱","vermillion"],sho:["翔","soar"],
+ cha:["茶","tea"],chu:["宙","cosmos"],cho:["蝶","butterfly"],
+ nya:["猫","cat"],nyu:["入","enter"],nyo:["如","as is"],
+ hya:["百","hundred"],hyu:["彪","tiger"],hyo:["氷","ice"],
+ mya:["雅","elegance"],myu:["夢","dream"],myo:["妙","wonder"],
+ rya:["涼","cool"],ryu:["龍","dragon"],ryo:["涼","cool"],
+ ja:["慈","mercy"],je:["慈","mercy"],ju:["樹","tree"],jo:["城","castle"],
+ fa:["花","flower"],fi:["緋","scarlet"],fe:["恵","grace"],fo:["帆","sail"],
+ va:["場","place"],vi:["美","beauty"],ve:["辺","shore"],vo:["望","hope"],
+ la:["羅","silk"],li:["理","reason"],lu:["流","flow"],le:["玲","bell"],lo:["露","dew"],
+ ca:["香","fragrance"],ci:["詩","poem"],cu:["空","sky"],ce:["星","star"],co:["心","heart"],
+ tha:["太","great"],thi:["千","thousand"],thu:["月","moon"],the:["照","shine"],tho:["翔","soar"],
+};
+const LETTER={b:["武","valor"],c:["海","sea"],d:["道","way"],f:["風","wind"],g:["雅","elegance"],h:["陽","sun"],j:["慈","mercy"],k:["樹","tree"],l:["流","flow"],m:["美","beauty"],p:["波","wave"],q:["久","eternal"],r:["龍","dragon"],s:["星","star"],t:["太","great"],v:["望","hope"],w:["和","harmony"],x:["響","resonance"],y:["弥","ever more"],z:["蔵","treasure"]};
+/* alternative kanji per syllable (tap a chip to cycle) */
+const ALT={
+ a:[["愛","love"],["亜","second"],["彩","color"]],i:[["意","will"],["衣","garment"],["祈","prayer"]],
+ u:[["羽","feather"],["海","sea"],["宇","cosmos"]],e:[["恵","grace"],["絵","picture"],["永","eternal"]],
+ o:[["緒","thread"],["桜","cherry"],["王","king"]],
+ ka:[["香","fragrance"],["花","flower"],["歌","song"]],ki:[["樹","tree"],["希","hope"],["輝","shine"]],
+ ku:[["空","sky"],["久","eternal"],["紅","crimson"]],ke:[["景","scenery"],["恵","grace"],["華","splendor"]],
+ ko:[["心","heart"],["幸","fortune"],["光","light"]],
+ sa:[["咲","bloom"],["桜","cherry"],["紗","gauze"]],shi:[["詩","poem"],["志","ambition"],["紫","purple"]],
+ su:[["澄","clear"],["翠","jade"],["寿","longevity"]],se:[["星","star"],["清","pure"],["聖","sacred"]],
+ so:[["空","sky"],["奏","music"],["想","thought"]],
+ ta:[["太","great"],["多","many"],["宝","treasure"]],chi:[["千","thousand"],["智","wisdom"],["地","earth"]],
+ tsu:[["月","moon"],["翼","wing"],["津","harbor"]],te:[["照","shine"],["天","heaven"],["鉄","iron"]],
+ to:[["翔","soar"],["登","climb"],["都","capital"]],
+ na:[["奈","apple tree"],["菜","greens"],["凪","calm sea"]],ni:[["仁","kindness"],["虹","rainbow"],["丹","vermilion"]],
+ nu:[["布","cloth"],["縫","sew"]],ne:[["音","sound"],["寧","tranquil"],["根","root"]],
+ no:[["野","field"],["望","hope"],["乃","of"]],
+ ha:[["葉","leaf"],["花","flower"],["羽","feather"]],hi:[["陽","sun"],["光","light"],["飛","fly"]],
+ fu:[["風","wind"],["福","fortune"],["藤","wisteria"]],he:[["平","peace"],["兵","soldier"]],
+ ho:[["帆","sail"],["穂","ear of grain"],["宝","treasure"]],
+ ma:[["真","truth"],["舞","dance"],["満","full"]],mi:[["美","beauty"],["実","fruit"],["海","sea"]],
+ mu:[["夢","dream"],["武","valor"],["無","nothing"]],me:[["芽","sprout"],["恵","grace"],["明","bright"]],
+ mo:[["萌","bud"],["桃","peach"],["森","forest"]],
+ ya:[["弥","ever more"],["矢","arrow"],["夜","night"]],yu:[["悠","calm"],["結","bond"],["優","gentle"]],
+ yo:[["陽","sun"],["世","world"],["葉","leaf"]],
+ ra:[["羅","silk"],["蘭","orchid"],["来","come"]],ri:[["理","reason"],["梨","pear"],["凛","dignified"]],
+ ru:[["流","flow"],["瑠","lapis"],["留","stay"]],re:[["玲","bell"],["麗","lovely"],["礼","courtesy"]],
+ ro:[["露","dew"],["路","road"],["浪","wave"]],
+ wa:[["和","harmony"],["環","ring"],["若","young"]],n:[["恩","gratitude"],["音","sound"],["円","circle"]],
+ ga:[["雅","elegance"],["賀","celebration"],["画","picture"]],gi:[["義","justice"],["儀","ceremony"],["銀","silver"]],
+ gu:[["具","tool"],["宮","palace"],["紅","crimson"]],ge:[["芸","art"],["月","moon"],["華","splendor"]],
+ go:[["悟","enlighten"],["剛","strong"],["豪","grand"]],
+ za:[["座","seat"],["咲","bloom"]],ji:[["慈","mercy"],["地","earth"],["治","govern"]],
+ zu:[["図","chart"],["瑞","auspicious"]],ze:[["是","truth"],["善","good"]],zo:[["蔵","treasure"],["象","elephant"]],
+ da:[["大","great"],["暖","warm"],["大地","earth"]],de:[["出","rise"],["伝","legend"]],do:[["道","way"],["堂","hall"],["童","child"]],
+ ba:[["場","place"],["馬","horse"],["梅","plum"]],bi:[["美","beauty"],["琵","lute"],["備","prepare"]],
+ bu:[["武","valor"],["舞","dance"],["部","part"]],be:[["辺","shore"],["紅","crimson"]],bo:[["望","hope"],["母","mother"],["牡","peony"]],
+ pa:[["波","wave"],["羽","feather"]],pi:[["比","compare"],["緋","scarlet"]],pu:[["風","wind"],["歩","step"]],
+ pe:[["平","peace"],["辺","shore"]],po:[["歩","step"],["帆","sail"]],
+ sha:[["紗","gauze"],["社","shrine"],["謝","thanks"]],shu:[["朱","vermillion"],["守","guard"],["珠","pearl"]],
+ sho:[["翔","soar"],["将","general"],["晶","crystal"]],
+ cha:[["茶","tea"],["千","thousand"]],chu:[["宙","cosmos"],["忠","loyalty"]],cho:[["蝶","butterfly"],["長","long"],["朝","morning"]],
+ rya:[["涼","cool"],["良","good"]],ryu:[["龍","dragon"],["流","flow"],["琉","lapis"]],ryo:[["涼","cool"],["良","good"],["遼","distant"]],
+ ja:[["慈","mercy"],["若","young"],["蛇","serpent"]],je:[["慈","mercy"],["樹","tree"]],ju:[["樹","tree"],["寿","longevity"],["珠","pearl"]],
+ jo:[["城","castle"],["穣","abundance"],["丈","stature"]],
+ fa:[["花","flower"],["羽","feather"]],fi:[["緋","scarlet"],["姫","princess"]],fe:[["恵","grace"],["姫","princess"]],fo:[["帆","sail"],["宝","treasure"]],
+ la:[["羅","silk"],["蘭","orchid"]],li:[["理","reason"],["梨","pear"],["凛","dignified"]],
+ lu:[["流","flow"],["瑠","lapis"]],le:[["玲","bell"],["麗","lovely"]],lo:[["露","dew"],["路","road"]],
+ ca:[["香","fragrance"],["花","flower"]],ci:[["詩","poem"],["志","ambition"]],cu:[["空","sky"],["久","eternal"]],
+ ce:[["星","star"],["清","pure"]],co:[["心","heart"],["幸","fortune"]],
+};
+let choices=[];
+function candidates(syl){
+  if(ALT[syl]) return ALT[syl];
+  if(ATEJI[syl]) return [ATEJI[syl]];
+  const k=LETTER[syl]||["和","harmony"];
+  return [k,["和","harmony"],["星","star"]];
+}
+function toSyllables(name){
+  let s=name.toLowerCase().replace(/[^a-z]/g,"");
+  // silent letters & english digraphs -> japanese-readable spelling
+  s=s.replace(/^kn/,"n").replace(/^wr/,"r").replace(/^gn/,"n").replace(/mb$/,"m");
+  s=s.replace(/gh/g,"").replace(/ph/g,"f").replace(/wh/g,"w").replace(/ck/g,"k");
+  s=s.replace(/th/g,"s").replace(/qu/g,"ku").replace(/x/g,"kus").replace(/q/g,"k");
+  s=s.replace(/ch/g,"\uE000").replace(/sh/g,"\uE001");
+  s=s.replace(/c(?=[eiy])/g,"s").replace(/c/g,"k").replace(/g(?=[ei])/g,"j");
+  s=s.replace(/\uE000/g,"ch").replace(/\uE001/g,"sh");
+  if(s.length>3&&s.endsWith("e")&&!"aeiou".includes(s[s.length-2])) s=s.slice(0,-1); // silent e
+  s=s.replace(/([aeiou])\1+/g,"$1"); // double vowels -> single
+  const out=[]; let i=0;
+  while(i<s.length){
+    let matched=null;
+    for(const len of [3,2,1]){
+      const part=s.substr(i,len);
+      if(ATEJI[part]){ matched=part; break; }
+    }
+    if(matched){ out.push(matched); i+=matched.length; }
+    else if(s[i]==="n"&&(i+1>=s.length||!"aiueoy".includes(s[i+1]))){ out.push("n"); i++; }
+    else if(i+1<s.length&&s[i]===s[i+1]){ i++; } // double consonant: skip one
+    else { out.push(s[i]); i++; }
+  }
+  return out.slice(0,5);
+}
+function nameToKanji(name){
+  return toSyllables(name).map((syl,i)=>{
+    const cands=candidates(syl);
+    const idx=((choices[i]||0)%cands.length+cands.length)%cands.length;
+    return {syl,kanji:cands[idx][0],meaning:cands[idx][1],cands,idx};
+  });
+}
+
+
+const WISHES=[
+ {id:"health", en:"Health", jp:"健康"},
+ {id:"wealth", en:"Wealth", jp:"金運"},
+ {id:"love", en:"Love", jp:"恋愛成就"},
+ {id:"success", en:"Success", jp:"成功"},
+ {id:"study", en:"Study", jp:"学業成就"},
+ {id:"safety", en:"Safety", jp:"交通安全"},
+ {id:"luck", en:"Good luck", jp:"開運"},
+ {id:"family", en:"Family", jp:"家内安全"},
+];
+const COLORS=[
+ {id:"red",   en:"Red — luck & ward off evil", body:"#c0392b", dark:"#8e2418", trim:"#f2c14e"},
+ {id:"gold",  en:"Gold — wealth & glory",      body:"#d4a017", dark:"#9c740e", trim:"#8e2418"},
+ {id:"white", en:"White — pure beginnings",    body:"#f4efe2", dark:"#cfc4a6", trim:"#c0392b"},
+ {id:"black", en:"Black — ward off misfortune",body:"#33302a", dark:"#171512", trim:"#f2c14e"},
+ {id:"blue",  en:"Blue — study & skill",       body:"#2e5a88", dark:"#1e3f61", trim:"#f2c14e"},
+ {id:"green", en:"Green — health & growth",    body:"#2e7d5b", dark:"#1e5740", trim:"#f2c14e"},
+];
+let wish=WISHES[0], color=COLORS[0], fulfilled=false, eye2=0; // eye2: 0..1 animation progress
+const cv=document.getElementById("cv"), ctx=cv.getContext("2d");
+function rng(seed){ let x=seed||1; return ()=>{ x=(x*1103515245+12345)&0x7fffffff; return x/0x7fffffff; }; }
+function hashStr(s){ let h=7; for(const c of s) h=(h*31+c.charCodeAt(0))>>>0; return h; }
+
+function drawScene(c,W,H){
+  const name=document.getElementById("nameInput").value.trim()||"Emma";
+  const parts=nameToKanji(name);
+  const kanji=parts.map(p=>p.kanji).join("");
+  const s=W/800, cx=W/2;
+  c.save(); c.scale(s,s);
+  const h=H/s;
+  // background: shrine-paper gradient + sakura petals
+  const g=c.createLinearGradient(0,0,0,h); g.addColorStop(0,"#f7f2e4"); g.addColorStop(1,"#ecdcbc");
+  c.fillStyle=g; c.fillRect(0,0,800,h);
+  const r=rng(hashStr(name+wish.id+color.id));
+  c.fillStyle="rgba(209,96,122,.18)";
+  for(let i=0;i<46;i++){ const x=r()*800,y=r()*h,sz=5+r()*11;
+    c.save(); c.translate(x,y); c.rotate(r()*Math.PI);
+    c.beginPath(); c.ellipse(0,0,sz,sz*.62,0,0,Math.PI*2); c.fill(); c.restore(); }
+  const top=(h-1000)/2; // vertical centering offset for taller canvases
+  c.translate(0,top);
+  // ground shadow
+  c.fillStyle="rgba(60,45,20,.20)";
+  c.beginPath(); c.ellipse(400,905,235,34,0,0,Math.PI*2); c.fill();
+  // body: egg / tumbler shape
+  const body=new Path2D();
+  body.moveTo(400,120);
+  body.bezierCurveTo(600,120,680,330,672,560);
+  body.bezierCurveTo(664,790,560,905,400,905);
+  body.bezierCurveTo(240,905,136,790,128,560);
+  body.bezierCurveTo(120,330,200,120,400,120);
+  body.closePath();
+  const bg=c.createLinearGradient(0,120,0,905); bg.addColorStop(0,color.body); bg.addColorStop(1,color.dark);
+  c.fillStyle=bg; c.fill(body);
+  c.strokeStyle="rgba(0,0,0,.18)"; c.lineWidth=4; c.stroke(body);
+  // gold trim arcs on shoulders
+  c.save(); c.clip(body);
+  c.strokeStyle=color.trim; c.lineWidth=7; c.globalAlpha=.85;
+  for(const rr of [330,362]){ c.beginPath(); c.arc(400,560,rr,Math.PI*1.12,Math.PI*1.88); c.stroke(); }
+  c.globalAlpha=1; c.restore();
+  // face: beige oval
+  c.fillStyle="#f6e3c2";
+  c.beginPath(); c.ellipse(400,395,205,215,0,0,Math.PI*2); c.fill();
+  c.strokeStyle=color.trim; c.lineWidth=6; c.stroke();
+  // eyebrows (thick arcs) + mustache/beard swirls
+  c.strokeStyle="#33302a"; c.lineCap="round";
+  c.lineWidth=26;
+  c.beginPath(); c.arc(318,330,58,Math.PI*1.08,Math.PI*1.72); c.stroke();
+  c.beginPath(); c.arc(482,330,58,Math.PI*1.28,Math.PI*1.92); c.stroke();
+  c.lineWidth=20;
+  c.beginPath(); c.arc(330,520,66,Math.PI*.15,Math.PI*.85); c.stroke(); // mustache left
+  c.beginPath(); c.arc(470,520,66,Math.PI*.15,Math.PI*.85); c.stroke(); // mustache right
+  c.lineWidth=14;
+  c.beginPath(); c.arc(400,585,42,Math.PI*.2,Math.PI*.8); c.stroke(); // beard
+  // nose
+  c.lineWidth=9;
+  c.beginPath(); c.moveTo(400,428); c.lineTo(384,472); c.quadraticCurveTo(400,486,416,472); c.stroke();
+  // eyes: white discs; left painted, right by eye2 progress
+  for(const ex of [318,482]){
+    c.fillStyle="#fffdf6"; c.beginPath(); c.arc(ex,392,47,0,Math.PI*2); c.fill();
+    c.strokeStyle="#33302a"; c.lineWidth=5; c.stroke();
+  }
+  c.fillStyle="#171512";
+  c.beginPath(); c.arc(318,392,24,0,Math.PI*2); c.fill(); // first eye (painted for the wish)
+  if(eye2>0){ c.beginPath(); c.arc(482,392,24*Math.min(1,eye2),0,Math.PI*2); c.fill(); }
+  // belly: cream panel with name kanji (vertical)
+  c.fillStyle="rgba(255,248,232,.94)";
+  c.beginPath(); c.ellipse(400,762,150,128,0,0,Math.PI*2); c.fill();
+  c.strokeStyle=color.trim; c.lineWidth=5; c.stroke();
+  c.fillStyle="#33302a"; c.textAlign="center"; c.textBaseline="middle";
+  const chars=[...kanji];
+  const fs=chars.length<=2?104:chars.length===3?84:chars.length===4?68:56;
+  c.font=`${fs}px "Yuji Syuku", serif`;
+  const startY=762-(chars.length-1)*(fs+8)/2;
+  chars.forEach((ch,i)=>c.fillText(ch,400,startY+i*(fs+8)));
+  // wish kanji band above belly panel sides
+  c.font=`44px "Yuji Syuku", serif`; c.fillStyle="#fff8e8";
+  const wchars=[...wish.jp];
+  wchars.forEach((ch,i)=>{ // vertical columns flanking the belly
+    if(wchars.length<=2){ c.fillText(ch,196,690+i*58); c.fillText(ch,604,690+i*58); }
+    else if(i<2) c.fillText(ch,196,690+i*58);
+    else if(i<4) c.fillText(ch,604,690+(i-2)*58);
+  });
+  // fulfilled: gold sparkles + stamp
+  if(fulfilled||eye2>0){
+    const sr=rng(hashStr(name+"fulfilled"));
+    c.fillStyle="rgba(242,193,78,.95)";
+    const n=Math.floor(38*Math.min(1,eye2+.25));
+    for(let i=0;i<n;i++){ const x=90+sr()*620,y=90+sr()*760,sz=4+sr()*9;
+      c.save(); c.translate(x,y); c.rotate(sr()*Math.PI);
+      c.beginPath();
+      c.moveTo(0,-sz); c.lineTo(sz*.28,-sz*.28); c.lineTo(sz,0); c.lineTo(sz*.28,sz*.28);
+      c.lineTo(0,sz); c.lineTo(-sz*.28,sz*.28); c.lineTo(-sz,0); c.lineTo(-sz*.28,-sz*.28);
+      c.closePath(); c.fill(); c.restore(); }
+    if(eye2>=1){
+      c.save(); c.translate(618,250); c.rotate(.28);
+      c.strokeStyle="#b03a2e"; c.lineWidth=5;
+      c.strokeRect(-86,-46,172,92);
+      c.fillStyle="#b03a2e"; c.font=`52px "Yuji Syuku", serif`;
+      c.fillText("願成就",0,4); c.restore();
+    }
+  }
+  // caption
+  c.fillStyle="#8a7a5c"; c.font=`28px "Kaisei Tokumin", serif`;
+  c.fillText("DARUMA · "+wish.en.toUpperCase()+" · "+name.toUpperCase(),400,962);
+  c.restore();
+  return {name,parts,kanji};
+}
+function draw(){
+  const {name,parts,kanji}=drawScene(ctx,800,1000);
+  document.getElementById("meaning").innerHTML=
+    `<b>${kanji}</b> — `+parts.map(p=>`${p.kanji} ${p.meaning}`).join(" · ")+
+    `<br>A ${wish.en.toLowerCase()} daruma (${wish.jp}) for ${name}. `+
+    (fulfilled?"Both eyes painted — wish fulfilled! 🎉":"One eye painted. The other waits for your wish to come true.");
+  document.getElementById("fulfillBtn").textContent=fulfilled?"↩ Make a new wish":"👁 FULFILLED!";
+  updateHash(name);
+}
+function updateHash(name){
+  history.replaceState(null,"","#"+encodeURIComponent(name)+"/"+wish.id+"/"+color.id+"/"+(fulfilled?1:0));
+}
+function fromHash(){
+  const h=location.hash.replace("#",""); if(!h) return;
+  const [n,w,cl,f]=h.split("/");
+  if(n) document.getElementById("nameInput").value=decodeURIComponent(n);
+  const fw=WISHES.find(x=>x.id===w); if(fw) wish=fw;
+  const fc=COLORS.find(x=>x.id===cl); if(fc) color=fc;
+  fulfilled=f==="1"; eye2=fulfilled?1:0;
+}
+const wishesEl=document.getElementById("wishes"), colorsEl=document.getElementById("colors");
+function refresh(){
+  wishesEl.querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.id===wish.id));
+  colorsEl.querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.id===color.id));
+}
+for(const w of WISHES){
+  const b=document.createElement("button"); b.textContent=`${w.en} ${w.jp}`; b.dataset.id=w.id;
+  b.addEventListener("click",()=>{ wish=w; refresh(); draw(); });
+  wishesEl.append(b);
+}
+for(const cl of COLORS){
+  const b=document.createElement("button"); b.dataset.id=cl.id; b.title=cl.en; b.setAttribute("aria-label",cl.en);
+  b.style.background=cl.body;
+  b.addEventListener("click",()=>{ color=cl; refresh(); draw(); });
+  colorsEl.append(b);
+}
+document.getElementById("nameInput").addEventListener("input",draw);
+let animating=false;
+document.getElementById("fulfillBtn").addEventListener("click",()=>{
+  if(animating) return;
+  if(fulfilled){ fulfilled=false; eye2=0; draw(); return; }
+  fulfilled=true; animating=true;
+  const t0=performance.now();
+  const step=t=>{
+    eye2=Math.min(1,(t-t0)/650);
+    draw();
+    if(eye2<1) requestAnimationFrame(step);
+    else { animating=false; toast("Wish fulfilled! Both eyes painted 🎉"); }
+  };
+  requestAnimationFrame(step);
+});
+function toast(msg){ const t=document.getElementById("toast"); t.textContent=msg; t.classList.add("show"); setTimeout(()=>t.classList.remove("show"),2400); }
+function download(canvas,filename){
+  const a=document.createElement("a"); a.download=filename; a.href=canvas.toDataURL("image/png"); a.click();
+}
+document.getElementById("saveBtn").addEventListener("click",()=>download(cv,"daruma.png"));
+document.getElementById("wallBtn").addEventListener("click",()=>{
+  const off=document.createElement("canvas"); off.width=1080; off.height=1920;
+  drawScene(off.getContext("2d"),1080,1920);
+  download(off,"daruma-wallpaper.png");
+});
+document.getElementById("copyBtn").addEventListener("click",async()=>{
+  try{ await navigator.clipboard.writeText(location.href); toast("Link copied — your daruma is in it"); }
+  catch{ toast(location.href); }
+});
+document.getElementById("xBtn").addEventListener("click",()=>{
+  const name=document.getElementById("nameInput").value.trim()||"Emma";
+  const kanji=nameToKanji(name).map(p=>p.kanji).join("");
+  const text=fulfilled
+    ? `My ${wish.en.toLowerCase()} wish came true — both eyes painted! 🎉 My name in kanji: ${kanji}\nMake your daruma:`
+    : `My name in kanji is ${kanji} — now it's a ${wish.en.toLowerCase()} daruma, one eye painted 👁\nMake yours:`;
+  open("https://twitter.com/intent/tweet?text="+encodeURIComponent(text)+"&url="+encodeURIComponent(location.href),"_blank");
+});
+fromHash(); refresh();
+if(document.fonts&&document.fonts.ready) document.fonts.ready.then(draw);
+draw();
+</script>
+<script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "6eab04615e0d4e8c944a2d7a89e90d4f"}'></script>
+</body>
+</html>
