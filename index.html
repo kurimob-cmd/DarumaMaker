@@ -17,7 +17,7 @@
   body { font-family: "Kaisei Tokumin", serif; background: linear-gradient(180deg,#f7f2e4,#efe3cb); color: #33302a; min-height: 100dvh; }
   .wrap { max-width: 560px; margin: 0 auto; padding: 20px 16px 30px; text-align: center; }
   h1 { font-family: "Yuji Syuku", serif; font-size: 42px; font-weight: 400; }
-  h1 .en { display: block; font-size: 14px; letter-spacing: 4px; color: #8a7a5c; margin-top: 2px; }
+  h1 .en { display: block; font-size: 14px; letter-spacing: 4px; color: #6e5f45; margin-top: 2px; }
   .sub { color: #6b6250; font-size: 13.5px; margin: 8px 0 14px; line-height: 1.6; }
   #cv { width: min(78vw,340px); height: auto; border-radius: 14px; box-shadow: 0 10px 30px rgba(60,45,20,.25); }
   .nameRow { display: flex; gap: 8px; justify-content: center; margin: 16px 0 10px; }
@@ -26,24 +26,30 @@
   .wishes button, .actions button { font-family: inherit; background: #fffdf6; color: #33302a; border: 1.5px solid #c9bfa4; border-radius: 999px; padding: 8px 15px; font-size: 14px; cursor: pointer; }
   .wishes button.on { background: #b03a2e; border-color: #b03a2e; color: #fff; }
   .colors { display: flex; gap: 10px; justify-content: center; margin: 2px 0 14px; }
-  .colors button { width: 38px; height: 38px; border-radius: 50%; border: 3px solid #fffdf6; box-shadow: 0 0 0 1.5px #c9bfa4; cursor: pointer; padding: 0; }
+  .colors button { width: 44px; height: 44px; border-radius: 50%; border: 3px solid #fffdf6; box-shadow: 0 0 0 1.5px #c9bfa4; cursor: pointer; padding: 0; }
   .colors button.on { box-shadow: 0 0 0 3px #b03a2e; }
   .actions { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
   .actions button.primary { background: #b03a2e; border-color: #b03a2e; color: #fff; }
   #fulfillBtn { font-size: 16px; padding: 11px 22px; font-weight: 700; }
   #meaning { color: #6b6250; font-size: 13.5px; margin: 12px 0 2px; line-height: 1.7; }
-  footer { color: #8a7a5c; font-size: 12.5px; padding: 22px 10px 6px; line-height: 1.8; }
+  footer { color: #6e5f45; font-size: 12.5px; padding: 22px 10px 6px; line-height: 1.8; }
   footer a { color: #b03a2e; }
   #toast { position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%); background: #33302a; color: #f7f2e4; padding: 9px 18px; border-radius: 999px; font-size: 13.5px; opacity: 0; pointer-events: none; transition: opacity .25s; }
   #toast.show { opacity: 1; }
+
+:focus-visible{outline:3px solid #b03a2e;outline-offset:2px}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.wishes button,.actions button{min-height:44px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+#nameInput{min-height:44px}
 </style>
 </head>
 <body>
 <div class="wrap">
   <h1>だるま<span class="en">DARUMA MAKER</span></h1>
   <p class="sub">Your name, written in kanji, on a daruma wish doll.<br>One eye is painted for your wish — fill in the other when it comes true.</p>
-  <canvas id="cv" width="800" height="1000"></canvas>
-  <div id="meaning"></div>
+  <canvas id="cv" width="800" height="1000" role="img" aria-label="Daruma wish doll with your name"></canvas>
+  <div id="meaning" aria-live="polite"></div>
   <div class="nameRow"><input id="nameInput" value="Emma" maxlength="24" aria-label="Your name"></div>
   <div class="wishes" id="wishes"></div>
   <div class="colors" id="colors"></div>
@@ -68,7 +74,7 @@
     <a href="https://kurimob-cmd.github.io/KingyoSukui/">Kingyo Sukui</a> (goldfish scooping) · <a href="https://kurimob-cmd.github.io/TaiyakiClicker/">Taiyaki Clicker</a> (idle clicker) · <a href="https://kurimob-cmd.github.io/BentoBuilder/">Bento Builder</a> (lunch box)
   </footer>
 </div>
-<div id="toast"></div>
+<div id="toast" aria-live="polite"></div>
 <script>
 "use strict";
 const ATEJI={
@@ -343,8 +349,8 @@ function fromHash(){
 }
 const wishesEl=document.getElementById("wishes"), colorsEl=document.getElementById("colors");
 function refresh(){
-  wishesEl.querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.id===wish.id));
-  colorsEl.querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.id===color.id));
+  wishesEl.querySelectorAll("button").forEach(b=>{b.classList.toggle("on",b.dataset.id===wish.id);b.setAttribute("aria-pressed",b.dataset.id===wish.id)});
+  colorsEl.querySelectorAll("button").forEach(b=>{b.classList.toggle("on",b.dataset.id===color.id);b.setAttribute("aria-pressed",b.dataset.id===color.id)});
 }
 for(const w of WISHES){
   const b=document.createElement("button"); b.textContent=`${w.en} ${w.jp}`; b.dataset.id=w.id;
